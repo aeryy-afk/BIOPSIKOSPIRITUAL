@@ -4,8 +4,11 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  FileCheck2,
   HeartHandshake,
   History,
+  MessageCircle,
+  Pill,
   Sparkles,
   UserCheck,
 } from "lucide-react";
@@ -13,9 +16,11 @@ import {
   getAssessments,
   getReferrals,
   getTherapySessions,
+  getTreatmentPlans,
   type StoredAssessment,
   type StoredReferral,
   type StoredTherapySession,
+  type TreatmentPlanRecord,
 } from "@/lib/storage";
 import { getUrgencyStyles, PATHWAY_CATALOG } from "@/lib/clinical/triageEngine";
 import { cn } from "@/lib/utils";
@@ -28,15 +33,20 @@ function RiwayatPage() {
   const [assessments, setAssessments] = useState<StoredAssessment[]>([]);
   const [referrals, setReferrals] = useState<StoredReferral[]>([]);
   const [sessions, setSessions] = useState<StoredTherapySession[]>([]);
+  const [plans, setPlans] = useState<TreatmentPlanRecord[]>([]);
 
   useEffect(() => {
-    Promise.all([getAssessments(), getReferrals(), getTherapySessions()]).then(
-      ([asm, ref, ses]) => {
-        setAssessments(asm);
-        setReferrals(ref);
-        setSessions(ses);
-      },
-    );
+    Promise.all([
+      getAssessments(),
+      getReferrals(),
+      getTherapySessions(),
+      getTreatmentPlans(),
+    ]).then(([asm, ref, ses, pl]) => {
+      setAssessments(asm);
+      setReferrals(ref);
+      setSessions(ses);
+      setPlans(pl);
+    });
   }, []);
 
   return (
@@ -45,25 +55,83 @@ function RiwayatPage() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-200 px-3.5 py-1 text-xs font-bold text-teal-800">
             <History className="h-3.5 w-3.5" />
-            <span>Rekam Skrining, Persetujuan Rujukan & Latihan Mandiri</span>
+            <span>Rekam Skrining, Rencana Terapi, Persetujuan Rujukan & Latihan Mandiri</span>
           </div>
           <h1 className="mt-2.5 font-display text-2xl sm:text-3xl font-bold text-slate-900">
             Riwayat Kesehatan Jiwa Anda
           </h1>
         </div>
-        <Link
-          to="/triase"
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-bps px-5 py-3 text-xs font-bold text-white"
-        >
-          <ClipboardCheck className="h-4 w-4" />
-          Skrining Baru
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            to="/konsultasi"
+            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-white px-4 py-3 text-xs font-bold text-teal-800"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Chat & VC
+          </Link>
+          <Link
+            to="/triase"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-bps px-5 py-3 text-xs font-bold text-white"
+          >
+            <ClipboardCheck className="h-4 w-4" />
+            Skrining Baru
+          </Link>
+        </div>
       </div>
+
+      {/* Treatment Plans from Professionals */}
+      {plans.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+            <FileCheck2 className="h-5 w-5 text-teal-600" />
+            1. Rencana Pengobatan & Catatan Tenaga Profesional ({plans.length})
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {plans.map((pl) => (
+              <div
+                key={pl.id}
+                className="glass-strong rounded-2xl p-5 border border-teal-200/80 space-y-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-slate-900">{pl.practitionerName}</span>
+                  <span className="text-[11px] text-slate-500">
+                    {new Date(pl.createdAt).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+                <div className="text-slate-600">
+                  Pasien: <strong>{pl.patientAlias}</strong>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+                  <div>
+                    <strong>Kesan Klinis:</strong> {pl.workingImpression}
+                  </div>
+                  <div>
+                    <strong>Pendekatan:</strong> {pl.treatmentApproach}
+                  </div>
+                </div>
+                {pl.medicationPlan && (
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-rose-950">
+                    <strong className="inline-flex items-center gap-1">
+                      <Pill className="h-3.5 w-3.5" /> Evaluasi Obat / Resep Dokter:
+                    </strong>{" "}
+                    {pl.medicationPlan}
+                  </div>
+                )}
+                {pl.psychospiritualPlan && (
+                  <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-950">
+                    <strong>Rencana SEFT / Psikospiritual / CBT:</strong> {pl.psychospiritualPlan}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Assessments */}
       <section className="space-y-4">
         <h2 className="font-display text-lg font-bold text-slate-900">
-          1. Riwayat Skrining Biopsikospiritual ({assessments.length})
+          2. Riwayat Skrining Biopsikospiritual ({assessments.length})
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {assessments.map((asm) => {
@@ -74,7 +142,12 @@ function RiwayatPage() {
                 className="glass-strong rounded-2xl p-5 border border-slate-200/80 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={cn("rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase", st.badge)}>
+                  <span
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase",
+                      st.badge,
+                    )}
+                  >
                     {asm.result.urgency.replace("_", " ")}
                   </span>
                   <span className="text-[11px] text-slate-500 flex items-center gap-1">
@@ -118,7 +191,7 @@ function RiwayatPage() {
       <section className="space-y-4">
         <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
           <HeartHandshake className="h-5 w-5 text-teal-600" />
-          2. Log Rujukan Berbasis Persetujuan ({referrals.length})
+          3. Log Rujukan Berbasis Persetujuan ({referrals.length})
         </h2>
         <div className="space-y-3">
           {referrals.map((ref) => (
@@ -150,7 +223,7 @@ function RiwayatPage() {
       <section className="space-y-4">
         <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-amber-600" />
-          3. Riwayat Sesi Pendampingan SEFT & CBT ({sessions.length})
+          4. Riwayat Sesi Pendampingan SEFT & CBT ({sessions.length})
         </h2>
         <div className="grid gap-3 md:grid-cols-2">
           {sessions.map((s) => (

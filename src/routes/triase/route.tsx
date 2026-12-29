@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -13,14 +13,16 @@ import {
   FileText,
   HeartHandshake,
   Info,
+  MessageCircle,
   PhoneCall,
+  Pill,
   Printer,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Stethoscope,
   UserCheck,
+  Video,
 } from "lucide-react";
 import {
   PolarAngleAxis,
@@ -58,6 +60,7 @@ import {
   saveReferral,
   type Practitioner,
 } from "@/lib/storage";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/triase")({
@@ -78,11 +81,20 @@ const STEP_ORDER: Array<{ id: WizardStep; label: string }> = [
 const AGE_GROUPS = ["15–24 tahun", "25–34 tahun", "35–49 tahun", "50+ tahun"];
 
 function TriasePage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [step, setStep] = useState<WizardStep>("setup");
   const [mode, setMode] = useState<ScreeningMode>("biopsikospiritual_lengkap");
   const [patientAlias, setPatientAlias] = useState("Pengguna Anonim");
   const [ageGroup, setAgeGroup] = useState("15–24 tahun");
   const [noticeAccepted, setNoticeAccepted] = useState(false);
+
+  useEffect(() => {
+    if (user?.role === "patient" && user.name) {
+      setPatientAlias(user.name);
+      if (user.ageGroup) setAgeGroup(user.ageGroup);
+    }
+  }, [user]);
 
   // Answers
   const [redFlags, setRedFlags] = useState<Partial<Record<RedFlagId, boolean>>>({});
@@ -362,10 +374,12 @@ function TriasePage() {
           <div className="glass-strong rounded-3xl p-6 sm:p-8 border border-slate-200/70 space-y-6">
             <div>
               <h2 className="font-display text-xl font-bold text-slate-900">
-                Pilih Paket Skrining Klinis
+                1 Kuesioner Terpadu (4 Indikator Biopsikospiritual)
               </h2>
               <p className="text-sm text-slate-600 mt-1">
-                Semua paket diawali dengan pemeriksaan tanda bahaya WHO mhGAP demi keselamatan Anda.
+                Isi satu rangkaian kuesioner terpadu per indikator (Tanda Bahaya mhGAP → Biologis →
+                Psikologis → Spiritual) untuk memetakan faktor pemicu dominan dan pendekatan
+                pengobatan yang paling tepat.
               </p>
             </div>
 
@@ -1178,8 +1192,43 @@ function TriasePage() {
                   </div>
                 </div>
 
-                {/* Recommended First-Line Specialist Card */}
-                <div className="mt-6 rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+                {/* Dominant Factor & Treatment Approach Card */}
+                {result.dominantFactor && (
+                  <div className="mt-6 grid gap-4 md:grid-cols-2">
+                    <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-sm space-y-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                        Indikasi Faktor Pemicu Dominan
+                      </span>
+                      <h3 className="font-display text-lg font-bold text-slate-900">
+                        {result.dominantFactor.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {result.dominantFactor.summary}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-sm space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                          Keputusan Pendekatan Pengobatan
+                        </span>
+                        {result.dominantFactor.medicationConsideration && (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                            <Pill className="h-3 w-3" /> Evaluasi Obat Dokter
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-display text-base sm:text-lg font-bold text-slate-900">
+                        {result.dominantFactor.treatmentApproachTitle}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {result.dominantFactor.treatmentApproachDetail}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Recommended First-Line Specialist Card + Direct Chat & VC */}
+                <div className="mt-4 rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
@@ -1197,9 +1246,51 @@ function TriasePage() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                  <p className="text-sm text-slate-600 leading-relaxed">
                     {primaryInfo.roleDescription}
                   </p>
+
+                  {/* Direct Chat & VC Action Buttons */}
+                  <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100 no-print">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate({
+                          to: "/konsultasi",
+                          search: {
+                            practitionerId:
+                              selectedPractitionerId ||
+                              practitioners.find((p) => p.pathway === result.primaryPathway)?.id,
+                            mode: "chat",
+                            patientAlias: patientAlias.trim() || "Pengguna Anonim",
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-teal-700 transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      Mulai Chat Pengobatan Sekarang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate({
+                          to: "/konsultasi",
+                          search: {
+                            practitionerId:
+                              selectedPractitionerId ||
+                              practitioners.find((p) => p.pathway === result.primaryPathway)?.id,
+                            mode: "vc",
+                            patientAlias: patientAlias.trim() || "Pengguna Anonim",
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                    >
+                      <Video className="h-4 w-4" />
+                      Mulai Video Call (VC)
+                    </button>
+                  </div>
                 </div>
               </div>
             );

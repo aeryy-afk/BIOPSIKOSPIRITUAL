@@ -87,6 +87,35 @@ CREATE TABLE IF NOT EXISTS psychospiritual_sessions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 6. Tabel Pesan Konsultasi (Chat & Ringkasan Video Call)
+CREATE TABLE IF NOT EXISTS consultation_messages (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  patient_alias TEXT NOT NULL,
+  practitioner_id TEXT NOT NULL,
+  practitioner_name TEXT NOT NULL,
+  sender_role TEXT NOT NULL CHECK (sender_role IN ('patient', 'professional', 'system')),
+  sender_name TEXT NOT NULL,
+  message_text TEXT NOT NULL,
+  message_type TEXT NOT NULL DEFAULT 'chat' CHECK (message_type IN ('chat', 'vc_summary', 'treatment_plan')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 7. Tabel Rencana Terapi & Evaluasi Obat / Psikospiritual oleh Nakes / Ustadz
+CREATE TABLE IF NOT EXISTS treatment_plans (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  assessment_external_id TEXT,
+  patient_alias TEXT NOT NULL,
+  practitioner_id TEXT NOT NULL,
+  practitioner_name TEXT NOT NULL,
+  practitioner_role TEXT NOT NULL CHECK (practitioner_role IN ('psychiatrist', 'psychologist', 'spiritual_counselor')),
+  working_impression TEXT NOT NULL,
+  treatment_approach TEXT NOT NULL,
+  medication_plan TEXT,
+  psychospiritual_plan TEXT,
+  follow_up_schedule TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Indeks Kinerja
 CREATE INDEX IF NOT EXISTS idx_triage_urgency ON triage_assessments(urgency, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_triage_status ON triage_assessments(clinical_status);

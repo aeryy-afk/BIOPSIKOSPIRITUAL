@@ -22,6 +22,7 @@ describe("BIOPSIKOSPIRITUAL Clinical Triage Engine", () => {
     expect(result.hasCriticalRedFlag).toBe(true);
     expect(result.urgency).toBe("darurat");
     expect(result.primaryPathway).toBe("dokter_psikiater");
+    expect(result.dominantFactor.medicationConsideration).toBe(true);
     expect(result.redFlagsTriggered.some((r) => r.source === "PHQ9-Item9")).toBe(true);
   });
 
@@ -54,6 +55,8 @@ describe("BIOPSIKOSPIRITUAL Clinical Triage Engine", () => {
 
     expect(result.hasCriticalRedFlag).toBe(false);
     expect(result.primaryPathway).toBe("kolaborasi_spiritual_nakes");
+    expect(result.dominantFactor.primaryDimension).toBe("spiritual");
+    expect(result.dominantFactor.medicationConsideration).toBe(false);
     expect(result.secondaryPathways).toContain("psikolog_konselor");
   });
 

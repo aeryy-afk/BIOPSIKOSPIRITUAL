@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AuroraBackground } from "@/components/AuroraBackground";
+import { AuthProvider } from "@/contexts/AuthContext";
 
 function NotFoundComponent() {
   return (
@@ -31,19 +32,28 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const location = useLocation();
+  const isLoginPage = location.pathname === "/login";
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <AuroraBackground />
-      <Header />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 pt-24 pb-10">
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
+    <AuthProvider>
+      <div className="min-h-screen flex flex-col">
+        <AuroraBackground />
+        {!isLoginPage && <Header />}
+        <main
+          className={
+            isLoginPage
+              ? "flex-1 flex items-center justify-center px-4 py-10"
+              : "flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 pt-24 pb-10"
+          }
+        >
+          <Outlet />
+        </main>
+        {!isLoginPage && <Footer />}
+      </div>
+    </AuthProvider>
   );
 }

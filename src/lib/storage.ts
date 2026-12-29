@@ -29,6 +29,7 @@ export interface StoredAssessment {
   professionalNote?: string;
   reviewedBy?: string;
   reviewedAt?: string;
+  assignedPractitionerId?: string;
 }
 
 export interface StoredReferral {
@@ -51,6 +52,7 @@ export interface StoredReferral {
 export interface StoredTherapySession {
   id: string;
   createdAt: string;
+  patientAlias?: string;
   modality: "SEFT" | "CBT";
   exerciseTitle: string;
   sudsBefore: number;
@@ -58,11 +60,40 @@ export interface StoredTherapySession {
   reflectionNote?: string;
 }
 
+export interface ConsultationMessage {
+  id: string;
+  createdAt: string;
+  patientAlias: string;
+  practitionerId: string;
+  practitionerName: string;
+  senderRole: "patient" | "professional" | "system";
+  senderName: string;
+  text: string;
+  type: "chat" | "vc_summary" | "treatment_plan";
+}
+
+export interface TreatmentPlanRecord {
+  id: string;
+  createdAt: string;
+  assessmentId: string;
+  patientAlias: string;
+  practitionerId: string;
+  practitionerName: string;
+  practitionerRole: "psychiatrist" | "psychologist" | "spiritual_counselor";
+  workingImpression: string;
+  treatmentApproach: string;
+  medicationPlan?: string;
+  psychospiritualPlan?: string;
+  followUpSchedule?: string;
+}
+
 const KEYS = {
-  assessments: "bps_assessments_v1",
-  referrals: "bps_referrals_v1",
-  therapy: "bps_therapy_sessions_v1",
-  seeded: "bps_demo_seeded_v1",
+  assessments: "bps_assessments_v2",
+  referrals: "bps_referrals_v2",
+  therapy: "bps_therapy_sessions_v2",
+  messages: "bps_consultation_messages_v2",
+  plans: "bps_treatment_plans_v2",
+  seeded: "bps_demo_seeded_v2",
 };
 
 /* ─── Seed Practitioners (Lintas Profesi: Psikiater, Psikolog, Pemuka Agama/Adat + Nakes) ── */
@@ -77,7 +108,7 @@ export const DEMO_PRACTITIONERS: Practitioner[] = [
     city: "Yogyakarta",
     experienceYears: 11,
     collaboratesWithMedical: true,
-    focusAreas: ["Depresi Berat", "Bipolar (DSM-5)", "Krisis Bunuh Diri", "Psikosis & Gangguan Tidur"],
+    focusAreas: ["Depresi Berat", "Bipolar (DSM-5)", "Krisis Bunuh Diri", "Farmakoterapi & Tidur"],
     availableSchedule: "Senin–Jumat, 09.00–16.00 WIB",
     consultationMode: "Online & Tatap Muka",
     bio: "Berpengalaman dalam triase krisis berbasis WHO mhGAP dan tata laksana farmakoterapi serta rujukan kolaboratif dengan psikolog klinis.",
@@ -188,14 +219,22 @@ function createDemoSeedData(): {
   assessments: StoredAssessment[];
   referrals: StoredReferral[];
   therapy: StoredTherapySession[];
+  messages: ConsultationMessage[];
+  plans: TreatmentPlanRecord[];
 } {
   const now = Date.now();
+
   const demoAssessment1: StoredAssessment = {
     id: "asm-demo-001",
     createdAt: new Date(now - 1000 * 60 * 45).toISOString(),
     patientAlias: "R. Pratama (Mahasiswa, 21 th)",
     ageGroup: "15–24 tahun",
-    clinicalStatus: "pending_review",
+    clinicalStatus: "reviewed",
+    reviewedBy: "dr. Ratna Kusumawati, Sp.KJ",
+    reviewedAt: new Date(now - 1000 * 60 * 20).toISOString(),
+    assignedPractitionerId: "prac-psikiater-1",
+    professionalNote:
+      "Pasien sudah menjalani konsultasi VC awal. Risiko bunuh diri terkelola dengan safety plan keluarga; dijadwalkan kontrol evaluasi medis & pertimbangan SSRI dosis awal.",
     result: {
       mode: "biopsikospiritual_lengkap",
       urgency: "darurat",
@@ -214,7 +253,7 @@ function createDemoSeedData(): {
       ],
       hasCriticalRedFlag: true,
       dimensions: {
-        biological: { score: 67, label: "Sedang" },
+        biological: { score: 72, label: "Tinggi" },
         psychological: { score: 63, label: "Sedang" },
         spiritual: { score: 58, label: "Sedang", opennessScore: 67 },
       },
@@ -223,6 +262,16 @@ function createDemoSeedData(): {
         gad7: { score: 13, maxScore: 21, severityKey: "sedang", severityLabel: "Sedang" },
       },
       framing: "campuran",
+      dominantFactor: {
+        primaryDimension: "biologis",
+        title: "Dominan Faktor Biologis / Somatik & Risiko Krisis",
+        summary:
+          "Gangguan tidur berat, kelelahan ekstrem, dan gejala depresi cukup berat dengan item keselamatan aktif memerlukan evaluasi medis segera.",
+        treatmentApproachTitle: "Pendekatan Medis / Psikiatris (Evaluasi Dokter & Pertimbangan Terapi Obat)",
+        treatmentApproachDetail:
+          "Konsultasi langsung dengan Dokter/Psikiater untuk asesmen krisis dan pertimbangan farmakoterapi bila diperlukan.",
+        medicationConsideration: true,
+      },
       clinicalRationale: [
         "Aturan Keselamatan WHO mhGAP aktif: terdeteksi 1 tanda bahaya klinis (mhGAP-SUI / PHQ9-9).",
         "Skor PHQ-9 = 17 (Cukup Berat) dengan gangguan tidur & konsentrasi > 2 minggu.",
@@ -245,7 +294,12 @@ function createDemoSeedData(): {
     createdAt: new Date(now - 1000 * 60 * 180).toISOString(),
     patientAlias: "S. Aminah (23 th)",
     ageGroup: "15–24 tahun",
-    clinicalStatus: "pending_review",
+    clinicalStatus: "reviewed",
+    reviewedBy: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+    reviewedAt: new Date(now - 1000 * 60 * 120).toISOString(),
+    assignedPractitionerId: "prac-spiritual-1",
+    professionalNote:
+      "Telah dilakukan sesi bimbingan psikospiritual & SEFT putaran 1 via VC. Tidak ditemukan red flag; dijadwalkan pemantauan bersama Psikolog Nadia bila skor GAD-7 belum turun dalam 2 minggu.",
     result: {
       mode: "biopsikospiritual_lengkap",
       urgency: "sedang",
@@ -266,6 +320,17 @@ function createDemoSeedData(): {
         gad7: { score: 11, maxScore: 21, severityKey: "sedang", severityLabel: "Sedang" },
       },
       framing: "ujian_iman",
+      dominantFactor: {
+        primaryDimension: "spiritual",
+        title: "Dominan Faktor Spiritual & Makna Hidup",
+        summary:
+          "Distres eksistensial, rasa bersalah spiritual, dan kesulitan tenang dalam ibadah mendominasi keluhan tanpa red flag medis.",
+        treatmentApproachTitle:
+          "Pendekatan Psikospiritual Kolaboratif (Pemuka Agama/Ustadz + SEFT + Pengawasan Nakes)",
+        treatmentApproachDetail:
+          "Pendampingan rohani & SEFT bersama Ustadz/Konselor Psikospiritual yang berkolaborasi dengan Psikolog Klinis.",
+        medicationConsideration: false,
+      },
       clinicalRationale: [
         "Distres/kebutuhan dimensi spiritual menonjol (75/100) dengan pemaknaan ujian iman.",
         "Tidak ada red flag mhGAP; kolaborasi konselor psikospiritual & psikolog klinis direkomendasikan.",
@@ -283,52 +348,225 @@ function createDemoSeedData(): {
     },
   };
 
-  const demoReferral1: StoredReferral = {
-    id: "ref-demo-001",
-    assessmentId: "asm-demo-001",
-    createdAt: new Date(now - 1000 * 60 * 40).toISOString(),
-    patientAlias: "R. Pratama (Mahasiswa, 21 th)",
-    urgency: "darurat",
-    targetPathway: "dokter_psikiater",
-    practitionerId: "prac-psikiater-1",
-    practitionerName: "dr. Ratna Kusumawati, Sp.KJ",
-    userConsentGiven: true,
-    consentTimestamp: new Date(now - 1000 * 60 * 40).toISOString(),
-    consentScope: "Berbagi ringkasan skor PHQ-9/GAD-7, profil biopsikospiritual, dan red flag untuk evaluasi klinis.",
-    status: "menunggu_validasi",
+  const demoAssessment3: StoredAssessment = {
+    id: "asm-demo-003",
+    createdAt: new Date(now - 1000 * 60 * 360).toISOString(),
+    patientAlias: "D. Nugroho (Karyawan, 27 th)",
+    ageGroup: "25–34 tahun",
+    clinicalStatus: "reviewed",
+    reviewedBy: "Nadia Putri Larasati, M.Psi., Psikolog",
+    reviewedAt: new Date(now - 1000 * 60 * 300).toISOString(),
+    assignedPractitionerId: "prac-psikolog-1",
+    professionalNote:
+      "Pasien mengalami kecemasan kerja sedang (GAD-7 = 12). Dimulai intervensi CBT (Thought Record + Pernapasan 4-7-8) selama 4 sesi.",
+    result: {
+      mode: "biopsikospiritual_lengkap",
+      urgency: "sedang",
+      urgencyLabel: "Sedang — Disarankan Konsultasi Psikolog Klinis / Konselor",
+      urgencyDescription:
+        "Gejala psikologis berada pada tingkat sedang tanpa tanda bahaya medis akut.",
+      primaryPathway: "psikolog_konselor",
+      secondaryPathways: ["kolaborasi_spiritual_nakes"],
+      redFlagsTriggered: [],
+      hasCriticalRedFlag: false,
+      dimensions: {
+        biological: { score: 44, label: "Sedang" },
+        psychological: { score: 57, label: "Sedang" },
+        spiritual: { score: 33, label: "Ringan", opennessScore: 67 },
+      },
+      scores: {
+        phq9: { score: 9, maxScore: 27, severityKey: "ringan", severityLabel: "Ringan", item9Score: 0 },
+        gad7: { score: 12, maxScore: 21, severityKey: "sedang", severityLabel: "Sedang" },
+      },
+      framing: "tekanan_psikologis",
+      dominantFactor: {
+        primaryDimension: "psikologis",
+        title: "Dominan Faktor Psikologis & Emosional",
+        summary:
+          "Tekanan target kerja dan pola kekhawatiran berulang menjadi pemicu utama gejala kecemasan sedang.",
+        treatmentApproachTitle:
+          "Pendekatan Psikologis Terstruktur (Psikolog Klinis / Konselor + CBT & SEFT)",
+        treatmentApproachDetail:
+          "Sesi psikoterapi CBT via Chat/VC bersama Psikolog Klinis untuk menata ulang pola pikir cemas.",
+        medicationConsideration: false,
+      },
+      clinicalRationale: [
+        "Beban psikologis sedang (57/100) dengan durasi > 2 minggu tanpa red flag medis.",
+      ],
+      dsm5AndMhgapNotes: [
+        "WHO mhGAP: Psikoterapi CBT terstruktur adalah lini pertama pada kecemasan sedang.",
+      ],
+      recommendedSelfCare: [],
+      emergencyContacts: [],
+      governance: {
+        isDecisionSupportOnly: true,
+        requiresProfessionalValidation: true,
+        referralRequiresUserConsent: true,
+      },
+    },
   };
 
-  const demoReferral2: StoredReferral = {
-    id: "ref-demo-002",
-    assessmentId: "asm-demo-002",
-    createdAt: new Date(now - 1000 * 60 * 170).toISOString(),
-    patientAlias: "S. Aminah (23 th)",
-    urgency: "sedang",
-    targetPathway: "kolaborasi_spiritual_nakes",
-    practitionerId: "prac-spiritual-1",
-    practitionerName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
-    userConsentGiven: true,
-    consentTimestamp: new Date(now - 1000 * 60 * 170).toISOString(),
-    consentScope: "Berbagi ringkasan skrining untuk pendampingan psikospiritual SEFT kolaboratif bersama psikolog.",
-    status: "menunggu_validasi",
-  };
+  const demoReferrals: StoredReferral[] = [
+    {
+      id: "ref-demo-001",
+      assessmentId: "asm-demo-001",
+      createdAt: new Date(now - 1000 * 60 * 40).toISOString(),
+      patientAlias: "R. Pratama (Mahasiswa, 21 th)",
+      urgency: "darurat",
+      targetPathway: "dokter_psikiater",
+      practitionerId: "prac-psikiater-1",
+      practitionerName: "dr. Ratna Kusumawati, Sp.KJ",
+      userConsentGiven: true,
+      consentTimestamp: new Date(now - 1000 * 60 * 40).toISOString(),
+      consentScope:
+        "Berbagi ringkasan skor PHQ-9/GAD-7, profil biopsikospiritual, dan red flag untuk evaluasi klinis.",
+      status: "disetujui_profesional",
+      clinicalReviewNote: demoAssessment1.professionalNote,
+      reviewedBy: "dr. Ratna Kusumawati, Sp.KJ",
+    },
+    {
+      id: "ref-demo-002",
+      assessmentId: "asm-demo-002",
+      createdAt: new Date(now - 1000 * 60 * 170).toISOString(),
+      patientAlias: "S. Aminah (23 th)",
+      urgency: "sedang",
+      targetPathway: "kolaborasi_spiritual_nakes",
+      practitionerId: "prac-spiritual-1",
+      practitionerName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+      userConsentGiven: true,
+      consentTimestamp: new Date(now - 1000 * 60 * 170).toISOString(),
+      consentScope:
+        "Berbagi ringkasan skrining untuk pendampingan psikospiritual SEFT kolaboratif bersama psikolog.",
+      status: "disetujui_profesional",
+      clinicalReviewNote: demoAssessment2.professionalNote,
+      reviewedBy: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+    },
+    {
+      id: "ref-demo-003",
+      assessmentId: "asm-demo-003",
+      createdAt: new Date(now - 1000 * 60 * 350).toISOString(),
+      patientAlias: "D. Nugroho (Karyawan, 27 th)",
+      urgency: "sedang",
+      targetPathway: "psikolog_konselor",
+      practitionerId: "prac-psikolog-1",
+      practitionerName: "Nadia Putri Larasati, M.Psi., Psikolog",
+      userConsentGiven: true,
+      consentTimestamp: new Date(now - 1000 * 60 * 350).toISOString(),
+      consentScope: "Berbagi ringkasan skrining untuk sesi konseling & terapi CBT.",
+      status: "disetujui_profesional",
+      clinicalReviewNote: demoAssessment3.professionalNote,
+      reviewedBy: "Nadia Putri Larasati, M.Psi., Psikolog",
+    },
+  ];
 
   const demoTherapy: StoredTherapySession[] = [
     {
       id: "th-demo-001",
       createdAt: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
+      patientAlias: "S. Aminah (23 th)",
       modality: "SEFT",
       exerciseTitle: "Protokol SEFT Lengkap (Set-Up, Tune-In, Tapping)",
       sudsBefore: 7,
       sudsAfter: 3,
       reflectionNote: "Dada terasa lebih lega setelah kalimat kepasrahan dan ketukan titik dada & alis.",
     },
+    {
+      id: "th-demo-002",
+      createdAt: new Date(now - 1000 * 60 * 60 * 12).toISOString(),
+      patientAlias: "D. Nugroho (Karyawan, 27 th)",
+      modality: "CBT",
+      exerciseTitle: "Thought Record & Pernapasan 4-7-8",
+      sudsBefore: 6,
+      sudsAfter: 2,
+      reflectionNote: "Detak jantung jauh lebih tenang sebelum rapat kerja.",
+    },
+  ];
+
+  const demoMessages: ConsultationMessage[] = [
+    {
+      id: "msg-demo-1",
+      createdAt: new Date(now - 1000 * 60 * 35).toISOString(),
+      patientAlias: "R. Pratama (Mahasiswa, 21 th)",
+      practitionerId: "prac-psikiater-1",
+      practitionerName: "dr. Ratna Kusumawati, Sp.KJ",
+      senderRole: "patient",
+      senderName: "R. Pratama (Mahasiswa, 21 th)",
+      text: "Selamat pagi Dok, saya baru selesai skrining dan diminta segera konsultasi karena beberapa malam sulit tidur dan sempat muncul pikiran putus asa.",
+      type: "chat",
+    },
+    {
+      id: "msg-demo-2",
+      createdAt: new Date(now - 1000 * 60 * 30).toISOString(),
+      patientAlias: "R. Pratama (Mahasiswa, 21 th)",
+      practitionerId: "prac-psikiater-1",
+      practitionerName: "dr. Ratna Kusumawati, Sp.KJ",
+      senderRole: "professional",
+      senderName: "dr. Ratna Kusumawati, Sp.KJ",
+      text: "Terima kasih sudah berani menghubungi saya. Saya sudah membaca hasil PHQ-9 dan profil biopsikospiritual Anda. Mari kita mulai Video Call singkat sekarang agar saya bisa menilai keselamatan Anda dan menyusun rencana penanganan medis yang aman.",
+      type: "chat",
+    },
+    {
+      id: "msg-demo-3",
+      createdAt: new Date(now - 1000 * 60 * 150).toISOString(),
+      patientAlias: "S. Aminah (23 th)",
+      practitionerId: "prac-spiritual-1",
+      practitionerName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+      senderRole: "patient",
+      senderName: "S. Aminah (23 th)",
+      text: "Assalamualaikum Ustadz, akhir-akhir ini hati saya gelisah terus dan merasa bersalah setiap selesai sholat, takut ini kurang iman.",
+      type: "chat",
+    },
+    {
+      id: "msg-demo-4",
+      createdAt: new Date(now - 1000 * 60 * 140).toISOString(),
+      patientAlias: "S. Aminah (23 th)",
+      practitionerId: "prac-spiritual-1",
+      practitionerName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+      senderRole: "professional",
+      senderName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+      text: "Waalaikumsalam Mbak Aminah. Merasa cemas bukan berarti iman lemah. Kita akan bahas bersama secara tenang melalui pendekatan psikospiritual SEFT, dan tetap memantau skor kecemasan bersama tim psikolog mitra kami.",
+      type: "chat",
+    },
+  ];
+
+  const demoPlans: TreatmentPlanRecord[] = [
+    {
+      id: "plan-demo-1",
+      createdAt: new Date(now - 1000 * 60 * 20).toISOString(),
+      assessmentId: "asm-demo-001",
+      patientAlias: "R. Pratama (Mahasiswa, 21 th)",
+      practitionerId: "prac-psikiater-1",
+      practitionerName: "dr. Ratna Kusumawati, Sp.KJ",
+      practitionerRole: "psychiatrist",
+      workingImpression: "Episode Depresif Sedang–Berat dengan ideasi pasif (perlu evaluasi tatap muka lanjutan)",
+      treatmentApproach: "Kombinasi Evaluasi Farmakoterapi + Psikoterapi Suportif + Safety Plan Keluarga",
+      medicationPlan:
+        "Evaluasi resep di poli/RS: pertimbangan lini pertama SSRI dosis rendah + higiene tidur (hanya diberikan setelah pemeriksaan fisik & resep resmi dokter).",
+      psychospiritualPlan: "Pendampingan relaksasi pernapasan dan keterlibatan keluarga dekat.",
+      followUpSchedule: "Kontrol ulang dalam 7 hari (tatap muka / VC)",
+    },
+    {
+      id: "plan-demo-2",
+      createdAt: new Date(now - 1000 * 60 * 120).toISOString(),
+      assessmentId: "asm-demo-002",
+      patientAlias: "S. Aminah (23 th)",
+      practitionerId: "prac-spiritual-1",
+      practitionerName: "Ust. Dr. H. Miftahul Huda, M.Ag.",
+      practitionerRole: "spiritual_counselor",
+      workingImpression: "Distres Psikospiritual & Kecemasan Sedang tanpa Red Flag Medis",
+      treatmentApproach: "Bimbingan Psikospiritual SEFT + Pemantauan Kolaboratif Psikolog Klinis",
+      psychospiritualPlan:
+        "Latihan SEFT 1x sehari sebelum tidur + Jurnal Syukur. Skrining ulang GAD-7 dalam 14 hari; bila skor ≥ 10 tetap menetap, dijadwalkan sesi bersama Psikolog Nadia Putri.",
+      followUpSchedule: "Sesi evaluasi VC dalam 14 hari",
+    },
   ];
 
   return {
-    assessments: [demoAssessment1, demoAssessment2],
-    referrals: [demoReferral1, demoReferral2],
+    assessments: [demoAssessment1, demoAssessment2, demoAssessment3],
+    referrals: demoReferrals,
     therapy: demoTherapy,
+    messages: demoMessages,
+    plans: demoPlans,
   };
 }
 
@@ -339,6 +577,8 @@ function ensureSeeded() {
     localStorage.setItem(KEYS.assessments, JSON.stringify(seed.assessments));
     localStorage.setItem(KEYS.referrals, JSON.stringify(seed.referrals));
     localStorage.setItem(KEYS.therapy, JSON.stringify(seed.therapy));
+    localStorage.setItem(KEYS.messages, JSON.stringify(seed.messages));
+    localStorage.setItem(KEYS.plans, JSON.stringify(seed.plans));
     localStorage.setItem(KEYS.seeded, "1");
   }
 }
@@ -405,11 +645,9 @@ export async function saveAssessment(
     clinicalStatus: "pending_review",
   };
 
-  // Always cache locally for instant UX
   const current = readLocal<StoredAssessment>(KEYS.assessments);
   writeLocal(KEYS.assessments, [record, ...current]);
 
-  // Dual-mode: sync to Supabase if configured
   if (isSupabaseConfigured && supabase) {
     try {
       await supabase.from("triage_assessments").insert({
@@ -427,7 +665,7 @@ export async function saveAssessment(
         clinical_status: record.clinicalStatus,
       });
     } catch {
-      // Silent fallback to local storage
+      // Silent fallback
     }
   }
 
@@ -454,6 +692,14 @@ export async function saveReferral(
 
   const current = readLocal<StoredReferral>(KEYS.referrals);
   writeLocal(KEYS.referrals, [record, ...current]);
+
+  // Also link assignedPractitionerId on the assessment
+  const assessments = readLocal<StoredAssessment>(KEYS.assessments).map((a) =>
+    a.id === referral.assessmentId
+      ? { ...a, assignedPractitionerId: referral.practitionerId }
+      : a,
+  );
+  writeLocal(KEYS.assessments, assessments);
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -486,6 +732,7 @@ export async function submitProfessionalReview(params: {
   assessmentId: string;
   referralId?: string;
   reviewerName: string;
+  practitionerId?: string;
   clinicalStatus: "reviewed" | "escalated";
   referralStatus: "disetujui_profesional" | "eskalasi_medis" | "selesai";
   note: string;
@@ -500,6 +747,7 @@ export async function submitProfessionalReview(params: {
           professionalNote: params.note,
           reviewedBy: params.reviewerName,
           reviewedAt: now,
+          assignedPractitionerId: params.practitionerId ?? a.assignedPractitionerId,
         }
       : a,
   );
@@ -562,4 +810,97 @@ export async function saveTherapySession(
 
 export async function getTherapySessions(): Promise<StoredTherapySession[]> {
   return readLocal<StoredTherapySession>(KEYS.therapy);
+}
+
+/* ─── Consultation Chat / VC Messages ─────────────────────────────────── */
+
+export async function getConsultationMessages(filter?: {
+  practitionerId?: string;
+  patientAlias?: string;
+}): Promise<ConsultationMessage[]> {
+  const all = readLocal<ConsultationMessage>(KEYS.messages);
+  return all.filter((m) => {
+    const matchPrac = !filter?.practitionerId || m.practitionerId === filter.practitionerId;
+    const matchPat = !filter?.patientAlias || m.patientAlias === filter.patientAlias;
+    return matchPrac && matchPat;
+  });
+}
+
+export async function saveConsultationMessage(
+  msg: Omit<ConsultationMessage, "id" | "createdAt">,
+): Promise<ConsultationMessage> {
+  const record: ConsultationMessage = {
+    ...msg,
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+  };
+
+  const current = readLocal<ConsultationMessage>(KEYS.messages);
+  writeLocal(KEYS.messages, [...current, record]);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase.from("consultation_messages").insert({
+        patient_alias: record.patientAlias,
+        practitioner_id: record.practitionerId,
+        practitioner_name: record.practitionerName,
+        sender_role: record.senderRole,
+        sender_name: record.senderName,
+        message_text: record.text,
+        message_type: record.type,
+      });
+    } catch {
+      // Silent fallback
+    }
+  }
+
+  return record;
+}
+
+/* ─── Professional Treatment Plans / Prescriptions ────────────────────── */
+
+export async function getTreatmentPlans(filter?: {
+  practitionerId?: string;
+  patientAlias?: string;
+}): Promise<TreatmentPlanRecord[]> {
+  const all = readLocal<TreatmentPlanRecord>(KEYS.plans);
+  return all.filter((p) => {
+    const matchPrac = !filter?.practitionerId || p.practitionerId === filter.practitionerId;
+    const matchPat = !filter?.patientAlias || p.patientAlias === filter.patientAlias;
+    return matchPrac && matchPat;
+  });
+}
+
+export async function saveTreatmentPlan(
+  plan: Omit<TreatmentPlanRecord, "id" | "createdAt">,
+): Promise<TreatmentPlanRecord> {
+  const record: TreatmentPlanRecord = {
+    ...plan,
+    id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+  };
+
+  const current = readLocal<TreatmentPlanRecord>(KEYS.plans);
+  writeLocal(KEYS.plans, [record, ...current]);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase.from("treatment_plans").insert({
+        assessment_external_id: record.assessmentId,
+        patient_alias: record.patientAlias,
+        practitioner_id: record.practitionerId,
+        practitioner_name: record.practitionerName,
+        practitioner_role: record.practitionerRole,
+        working_impression: record.workingImpression,
+        treatment_approach: record.treatmentApproach,
+        medication_plan: record.medicationPlan || null,
+        psychospiritual_plan: record.psychospiritualPlan || null,
+        follow_up_schedule: record.followUpSchedule || null,
+      });
+    } catch {
+      // Silent fallback
+    }
+  }
+
+  return record;
 }

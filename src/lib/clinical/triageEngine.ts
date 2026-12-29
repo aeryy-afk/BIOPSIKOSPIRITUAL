@@ -78,6 +78,14 @@ export interface TriageOutput {
     };
   };
   framing: HelpSeekingFraming;
+  dominantFactor: {
+    primaryDimension: "biologis" | "psikologis" | "spiritual" | "campuran";
+    title: string;
+    summary: string;
+    treatmentApproachTitle: string;
+    treatmentApproachDetail: string;
+    medicationConsideration: boolean;
+  };
   clinicalRationale: string[];
   dsm5AndMhgapNotes: string[];
   recommendedSelfCare: SelfCareRecommendation[];
@@ -525,6 +533,61 @@ export function evaluateBiopsychospiritualTriage(input: TriageInput): TriageOutp
     );
   }
 
+  // Compute Dominant Factor & Treatment Approach (penyebab dominan & pendekatan penanganan)
+  const medicationConsideration =
+    hasCriticalRedFlag || urgency === "prioritas_tinggi" || primaryPathway === "dokter_psikiater";
+
+  let dominantDimension: "biologis" | "psikologis" | "spiritual" | "campuran" = "campuran";
+  let dominantTitle = "Faktor Gabungan Biopsikospiritual";
+  let dominantSummary =
+    "Keluhan dipengaruhi secara bersamaan oleh kondisi fisik/biologis, beban emosional-psikologis, dan pergulatan makna/spiritual.";
+
+  const maxDim = Math.max(bioScore, psychoScore, spiritualScore);
+  const sortedDims = [
+    { key: "biologis" as const, val: bioScore },
+    { key: "psikologis" as const, val: psychoScore },
+    { key: "spiritual" as const, val: spiritualScore },
+  ].sort((a, b) => b.val - a.val);
+
+  if (maxDim < 20 && !hasCriticalRedFlag) {
+    dominantDimension = "campuran";
+    dominantTitle = "Kondisi Relatif Stabil (Faktor Risiko Minimal)";
+    dominantSummary =
+      "Tidak ada dimensi yang menunjukkan beban berat. Pemeliharaan pola tidur, manajemen stres harian, dan ketenangan spiritual sudah memadai.";
+  } else if (sortedDims[0].val - sortedDims[1].val < 12 && !hasCriticalRedFlag) {
+    dominantDimension = "campuran";
+    dominantTitle = "Faktor Pemicu Campuran (Multi-Dimensi)";
+    dominantSummary =
+      "Lebih dari satu dimensi memiliki skor tinggi secara berdekatan, sehingga penanganan terpadu lintas aspek sangat dianjurkan.";
+  } else if (sortedDims[0].key === "biologis" || (hasCriticalRedFlag && bioScore >= 50)) {
+    dominantDimension = "biologis";
+    dominantTitle = "Dominan Faktor Biologis / Somatik";
+    dominantSummary =
+      "Keluhan banyak berkaitan dengan gangguan tidur menetap, kelelahan fisik, gejala tubuh (somatik), durasi kronis, atau faktor medis/organik.";
+  } else if (sortedDims[0].key === "spiritual") {
+    dominantDimension = "spiritual";
+    dominantTitle = "Dominan Faktor Spiritual & Makna Hidup";
+    dominantSummary =
+      "Beban terbesar tampak pada krisis makna/harapan, rasa bersalah spiritual, kesulitan tenang saat beribadah, serta pemaknaan keimanan/kultural atas keluhan.";
+  } else {
+    dominantDimension = "psikologis";
+    dominantTitle = "Dominan Faktor Psikologis & Emosional";
+    dominantSummary =
+      "Keluhan paling kuat tampak pada gejala suasana hati depresif, kecemasan berlebih, atau tekanan stres harian.";
+  }
+
+  const treatmentApproachTitle = medicationConsideration
+    ? "Pendekatan Medis / Psikiatris (Evaluasi Dokter & Pertimbangan Terapi Obat)"
+    : primaryPathway === "kolaborasi_spiritual_nakes"
+      ? "Pendekatan Psikospiritual Kolaboratif (Pemuka Agama/Ustadz + SEFT + Pengawasan Nakes)"
+      : "Pendekatan Psikologis Terstruktur (Psikolog Klinis / Konselor + CBT & SEFT)";
+
+  const treatmentApproachDetail = medicationConsideration
+    ? "Karena tingkat keparahan tinggi atau terdapat tanda bahaya, langkah pertama adalah konsultasi langsung (Chat/VC atau tatap muka) dengan Dokter/Psikiater untuk menegakkan evaluasi klinis serta mempertimbangkan terapi obat (farmakoterapi) bila diperlukan."
+    : primaryPathway === "kolaborasi_spiritual_nakes"
+      ? "Kondisi berada pada tingkat ringan–sedang tanpa tanda bahaya akut dengan dimensi spiritual dominan. Penanganan awal dapat melalui pendampingan Pemuka Agama/Ustadz yang bermitra dengan tenaga kesehatan, dikombinasikan latihan SEFT."
+      : "Kondisi berada pada tingkat ringan–sedang tanpa tanda bahaya medis akut. Penanganan awal yang paling sesuai adalah sesi konseling/psikoterapi (CBT) bersama Psikolog Klinis melalui Chat/VC, dapat didampingi latihan SEFT mandiri.";
+
   return {
     mode: input.mode,
     urgency,
@@ -549,6 +612,14 @@ export function evaluateBiopsychospiritualTriage(input: TriageInput): TriageOutp
       dass21,
     },
     framing: input.framing,
+    dominantFactor: {
+      primaryDimension: dominantDimension,
+      title: dominantTitle,
+      summary: dominantSummary,
+      treatmentApproachTitle,
+      treatmentApproachDetail,
+      medicationConsideration,
+    },
     clinicalRationale,
     dsm5AndMhgapNotes,
     recommendedSelfCare,

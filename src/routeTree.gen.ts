@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AhliRouteRouteImport } from './routes/ahli/route'
 import { Route as BerandaRouteRouteImport } from './routes/beranda/route'
 import { Route as EdukasiRouteRouteImport } from './routes/edukasi/route'
+import { Route as KonsultasiRouteRouteImport } from './routes/konsultasi/route'
+import { Route as LoginRouteRouteImport } from './routes/login/route'
 import { Route as PanelProfesionalRouteRouteImport } from './routes/panel-profesional/route'
 import { Route as RiwayatRouteRouteImport } from './routes/riwayat/route'
 import { Route as TerapiRouteRouteImport } from './routes/terapi/route'
@@ -36,6 +38,16 @@ const BerandaRouteRoute = BerandaRouteRouteImport.update({
 const EdukasiRouteRoute = EdukasiRouteRouteImport.update({
   id: '/edukasi',
   path: '/edukasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KonsultasiRouteRoute = KonsultasiRouteRouteImport.update({
+  id: '/konsultasi',
+  path: '/konsultasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRouteRoute = LoginRouteRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PanelProfesionalRouteRoute = PanelProfesionalRouteRouteImport.update({
@@ -64,6 +76,8 @@ export interface FileRoutesByFullPath {
   '/ahli': typeof AhliRouteRoute
   '/beranda': typeof BerandaRouteRoute
   '/edukasi': typeof EdukasiRouteRoute
+  '/konsultasi': typeof KonsultasiRouteRoute
+  '/login': typeof LoginRouteRoute
   '/panel-profesional': typeof PanelProfesionalRouteRoute
   '/riwayat': typeof RiwayatRouteRoute
   '/terapi': typeof TerapiRouteRoute
@@ -74,6 +88,8 @@ export interface FileRoutesByTo {
   '/ahli': typeof AhliRouteRoute
   '/beranda': typeof BerandaRouteRoute
   '/edukasi': typeof EdukasiRouteRoute
+  '/konsultasi': typeof KonsultasiRouteRoute
+  '/login': typeof LoginRouteRoute
   '/panel-profesional': typeof PanelProfesionalRouteRoute
   '/riwayat': typeof RiwayatRouteRoute
   '/terapi': typeof TerapiRouteRoute
@@ -85,6 +101,8 @@ export interface FileRoutesById {
   '/ahli': typeof AhliRouteRoute
   '/beranda': typeof BerandaRouteRoute
   '/edukasi': typeof EdukasiRouteRoute
+  '/konsultasi': typeof KonsultasiRouteRoute
+  '/login': typeof LoginRouteRoute
   '/panel-profesional': typeof PanelProfesionalRouteRoute
   '/riwayat': typeof RiwayatRouteRoute
   '/terapi': typeof TerapiRouteRoute
@@ -97,6 +115,8 @@ export interface FileRouteTypes {
     | '/ahli'
     | '/beranda'
     | '/edukasi'
+    | '/konsultasi'
+    | '/login'
     | '/panel-profesional'
     | '/riwayat'
     | '/terapi'
@@ -107,6 +127,8 @@ export interface FileRouteTypes {
     | '/ahli'
     | '/beranda'
     | '/edukasi'
+    | '/konsultasi'
+    | '/login'
     | '/panel-profesional'
     | '/riwayat'
     | '/terapi'
@@ -117,6 +139,8 @@ export interface FileRouteTypes {
     | '/ahli'
     | '/beranda'
     | '/edukasi'
+    | '/konsultasi'
+    | '/login'
     | '/panel-profesional'
     | '/riwayat'
     | '/terapi'
@@ -128,6 +152,8 @@ export interface RootRouteChildren {
   AhliRouteRoute: typeof AhliRouteRoute
   BerandaRouteRoute: typeof BerandaRouteRoute
   EdukasiRouteRoute: typeof EdukasiRouteRoute
+  KonsultasiRouteRoute: typeof KonsultasiRouteRoute
+  LoginRouteRoute: typeof LoginRouteRoute
   PanelProfesionalRouteRoute: typeof PanelProfesionalRouteRoute
   RiwayatRouteRoute: typeof RiwayatRouteRoute
   TerapiRouteRoute: typeof TerapiRouteRoute
@@ -162,6 +188,20 @@ declare module '@tanstack/react-router' {
       path: '/edukasi'
       fullPath: '/edukasi'
       preLoaderRoute: typeof EdukasiRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/konsultasi': {
+      id: '/konsultasi'
+      path: '/konsultasi'
+      fullPath: '/konsultasi'
+      preLoaderRoute: typeof KonsultasiRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/panel-profesional': {
@@ -200,6 +240,8 @@ const rootRouteChildren: RootRouteChildren = {
   AhliRouteRoute: AhliRouteRoute,
   BerandaRouteRoute: BerandaRouteRoute,
   EdukasiRouteRoute: EdukasiRouteRoute,
+  KonsultasiRouteRoute: KonsultasiRouteRoute,
+  LoginRouteRoute: LoginRouteRoute,
   PanelProfesionalRouteRoute: PanelProfesionalRouteRoute,
   RiwayatRouteRoute: RiwayatRouteRoute,
   TerapiRouteRoute: TerapiRouteRoute,
